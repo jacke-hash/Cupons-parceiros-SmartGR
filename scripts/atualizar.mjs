@@ -12,7 +12,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const SHOP = process.env.SHOPIFY_SHOP;
 const CLIENT_ID = process.env.SHOPIFY_CLIENT_ID;
 const CLIENT_SECRET = process.env.SHOPIFY_CLIENT_SECRET;
-const API_VERSION = process.env.SHOPIFY_API_VERSION || '2025-10';
+const API_VERSION = process.env.SHOPIFY_API_VERSION || '2026-10';
 const MESES = Number(process.env.MESES || 13); // mês atual + 12 anteriores
 const TZ = 'America/Sao_Paulo';
 
@@ -69,11 +69,12 @@ async function cuponsShopify(token) {
     for (const n of d.discountNodes.nodes) {
       const disc = n.discount || {};
       const code = disc.codes && disc.codes.nodes[0] ? disc.codes.nodes[0].code : '';
-      if (!code) continue;
+      // Só entra cupom de parceiro: precisa ter o metacampo de responsável preenchido
+      if (!code || !n.vendedor || !n.vendedor.value) continue;
       const v = disc.customerGets && disc.customerGets.value ? disc.customerGets.value.percentage : null;
       out.push({
         cupom: code,
-        vendedor: n.vendedor ? n.vendedor.value : 'Sem responsável',
+        vendedor: n.vendedor.value,
         parceiro: n.parceiro ? n.parceiro.value : code,
         desconto: v == null ? null : Number(v),
         status: disc.status || '',
